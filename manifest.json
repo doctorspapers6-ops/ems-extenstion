@@ -1,0 +1,10 @@
+{
+  "manifest_version": 3,
+  "name": "EAMS Lien Dashboard",
+  "version": "1.1.0",
+  "description": "EAMS Lien Reservation / Case search dashboard (aap ke apne Chrome session mein)",
+  "permissions": ["tabs", "scripting", "storage", "unlimitedStorage"],
+  "host_permissions": ["https://eams.dwc.ca.gov/*"],
+  "background": { "service_worker": "background.js" },
+  "action": { "default_title": "EAMS Dashboard" }
+}

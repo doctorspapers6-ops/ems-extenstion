@@ -1,0 +1,104 @@
+
+<!DOCTYPE html>
+<html lang="ur">
+<head>
+<meta charset="utf-8">
+<title>EAMS Dashboard</title>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --line:#dde1e6; --text:#1f2933; --mute:#6b7785; --brand:#2b6cb0; --bad:#c53030; --ok:#2f855a; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: Segoe UI, Arial, sans-serif; background:var(--bg); color:var(--text); }
+  header { background:var(--brand); color:#fff; padding:14px 24px; font-size:20px; font-weight:600; }
+  main { padding:18px 24px 60px; max-width:1500px; margin:auto; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:14px 16px; margin-bottom:14px; }
+  h3 { margin:0 0 8px; font-size:15px; }
+  textarea { width:100%; height:130px; font-family: Consolas, monospace; font-size:13px; padding:8px; border:1px solid var(--line); border-radius:6px; }
+  button, select { padding:7px 14px; border:1px solid var(--line); border-radius:6px; background:#fff; cursor:pointer; font-size:14px; }
+  button.primary { background:var(--brand); color:#fff; border-color:var(--brand); }
+  button.danger { color:var(--bad); }
+  button:disabled { opacity:.5; cursor:not-allowed; }
+  .row { display:flex; flex-wrap:wrap; gap:12px; align-items:center; margin-top:8px; }
+  .mute { color:var(--mute); font-size:13px; }
+  .pill { display:inline-block; padding:4px 10px; border-radius:12px; font-size:13px; }
+  .pill.ok { background:#e6f4ea; color:var(--ok); }
+  .pill.bad { background:#fdecea; color:var(--bad); }
+  .pill.warn { background:#fff4db; color:#975a16; }
+  progress { width:320px; height:14px; }
+  .metrics { display:flex; gap:12px; flex-wrap:wrap; }
+  .metric { background:var(--bg); border:1px solid var(--line); border-radius:8px; padding:8px 14px; min-width:140px; }
+  .metric b { display:block; font-size:20px; }
+  .wrap { overflow:auto; max-height:560px; border:1px solid var(--line); border-radius:6px; }
+  table { border-collapse:collapse; width:100%; font-size:12.5px; }
+  th, td { border-bottom:1px solid var(--line); padding:5px 8px; text-align:left; white-space:nowrap; }
+  th { position:sticky; top:0; background:#eef1f5; }
+  details { margin-top:8px; }
+  pre { white-space:pre-wrap; background:var(--bg); padding:8px; border-radius:6px; font-size:12px; }
+</style>
+</head>
+<body>
+<header>EAMS Lien Reservation &amp; Case Dashboard</header>
+<main>
+
+  <div class="card">
+    <h3>1) Session</h3>
+    <div class="mute">EAMS website (eams.dwc.ca.gov) ek tab mein kholein, <b>requester form khud bharein</b> (apni asli pehchan aur sahi reason), Next dabayein, jab tak Lien Search page na aa jaye. Us tab ko band na karein.</div>
+    <div class="row">
+      <span id="tabstatus" class="pill warn">Check ho raha hai...</span>
+      <button id="refresh">Dobara check karein</button>
+      <button id="openeams">EAMS website kholo</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>2) Numbers</h3>
+    <div class="mute">Excel se seedha paste karein (columns: Lien Reservation, EAMS Case) ya CSV/Excel file chunein. Har line mein jo number mile (ADJ... = Case, digits = Lien) wohi use hota hai, header ki zaroorat nahi.</div>
+    <textarea id="input" placeholder="12841706&#9;ADJ8336796&#10;12001888&#9;ADJ8071805"></textarea>
+    <div class="row">
+      <input type="file" id="file" accept=".csv,.txt,.xlsx,.xls">
+      <span id="count" class="mute">0 rows</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>3) Options</h3>
+    <div class="row">
+      <label title="1 tab sab se safe hai: EAMS ek session mein parallel searches mix kar deta hai">Tabs (ek saath, 1 safe): <select id="tabs"><option selected>1</option><option>2</option><option>3</option></select></label>
+      <label><input type="checkbox" id="pad" checked> Lien number 10 digit tak 0 se bharo</label>
+      <label><input type="checkbox" id="skip" checked> Pehle se fetch hui rows skip karo</label>
+      <label><input type="checkbox" id="details" checked> Case details (Employer, Judge, Body Part, DOI) saath nikalo</label>
+    </div>
+    <div class="row">
+      <button id="run" class="primary">Search</button>
+      <button id="stop" disabled>Rok do</button>
+      <button id="detailsBtn">Baqi cases ki details nikalo</button>
+      <progress id="bar" value="0" max="1"></progress>
+      <span id="pmsg" class="mute"></span>
+    </div>
+    <div class="mute" id="notes"></div>
+    <div class="mute">Search chalte waqt yeh dashboard window minimize na karein (kisi dusri jagah side par rakh dein).</div>
+  </div>
+
+  <div class="card">
+    <h3>Debug: EAMS page ka dump</h3>
+    <div class="mute">EAMS tab mein kisi ek case ka detail page kholein (Employer, Judge, Body Part wala page), phir yeh button dabayein. Jo text aaye woh mujhe bhej dein (chahein to naam mita dein).</div>
+    <div class="row"><button id="dumpBtn">Current EAMS page ka dump nikalo</button><span id="dumpMsg" class="mute"></span></div>
+    <textarea id="dumpOut" style="height:90px" placeholder="Yahan dump aayega"></textarea>
+  </div>
+
+  <div class="card">
+    <h3>Natija</h3>
+    <div class="metrics" id="metrics"></div>
+    <div class="row">
+      <button id="csv">CSV download</button>
+      <button id="xls">Excel download</button>
+      <button id="clear" class="danger">History saaf karein</button>
+    </div>
+    <details><summary>Search status</summary><div class="wrap"><table id="statusTable"></table></div></details>
+    <details id="failBox" style="display:none"><summary id="failSum">Masle ki details</summary><button id="copyFails">Saare masle copy karein</button><div id="fails"></div></details>
+    <div class="wrap" style="margin-top:10px"><table id="table"></table></div>
+  </div>
+</main>
+<script src="xlsx.full.min.js"></script>
+<script src="dashboard.js"></script>
+</body>
+</html>
